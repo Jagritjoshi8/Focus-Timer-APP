@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Activity tracker helper (Linux, X11 session, GNOME).
+// Activity tracker helper (Linux/GNOME, X11 and limited Wayland support).
 // Every second it reads the focused window (app class + title) and the
 // system idle time, and serves the latest sample on http://127.0.0.1:4001/sample.
 // The timer page polls that endpoint to decide focused / away / idle.
 //
 // Run:  npm run tracker
-// Needs: xprop (x11-utils) and gdbus (GNOME). Nothing is sent anywhere else.
+// Needs: gdbus (GNOME); xprop is used for X11 window discovery.
+// Nothing is sent anywhere else.
 
 import http from "node:http";
 import { execFile } from "node:child_process";
@@ -24,18 +25,63 @@ let openApps = []; // app classes of every open window, refreshed every OPEN_REF
 let openAt = 0;
 const OPEN_REFRESH_MS = 5000;
 
-// Lists every open window's app class from the X window manager (_NET_CLIENT_LIST).
+const WAYLAND_PROCESS_APPS = {
+  chrome: "google-chrome",
+  chromium: "chromium",
+  "chromium-browser": "chromium",
+  brave: "brave-browser",
+  "brave-browser": "brave-browser",
+  firefox: "firefox",
+  code: "code",
+  "gnome-terminal-server": "gnome-terminal-server",
+  nautilus: "org.gnome.nautilus",
+  "org.gnome.nautilus": "org.gnome.nautilus",
+  "gnome-text-editor": "gnome-text-editor",
+  "gnome-control-center": "gnome-control-center",
+  "soffice.bin": "soffice",
+  spotify: "spotify",
+  slack: "slack",
+  discord: "discord",
+  obsidian: "obsidian",
+  thunderbird: "thunderbird",
+};
+
+async function waylandRunningApps() {
+  if (!process.env.WAYLAND_DISPLAY) return [];
+  try {
+    const { stdout } = await run("ps", ["-eo", "comm="], { timeout: 1500 });
+    return [...new Set(stdout
+      .split(/\r?\n/)
+      .map((name) => WAYLAND_PROCESS_APPS[name.trim().toLowerCase()])
+      .filter(Boolean))]
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+// Lists open-window app classes. Under Wayland, native windows are not exposed
+// through X11's _NET_CLIENT_LIST, so merge in a process-name fallback.
 async function refreshOpenApps() {
-  const list = await run("xprop", ["-root", "_NET_CLIENT_LIST"], { timeout: 1500 });
-  const ids = [...list.stdout.matchAll(/0x[0-9a-fA-F]+/g)].map((m) => m[0]);
-  const classes = await Promise.all(
-    ids.map((id) =>
-      run("xprop", ["-id", id, "WM_CLASS"], { timeout: 1500 })
-        .then((r) => [...r.stdout.matchAll(/"([^"]*)"/g)].map((x) => x[1])[0])
-        .catch(() => null)
-    )
-  );
-  openApps = [...new Set(classes.filter(Boolean).map((c) => c.toLowerCase()))].sort();
+  let x11Classes = [];
+  try {
+    const list = await run("xprop", ["-root", "_NET_CLIENT_LIST"], { timeout: 1500 });
+    const ids = [...list.stdout.matchAll(/0x[0-9a-fA-F]+/g)].map((m) => m[0]);
+    x11Classes = await Promise.all(
+      ids.map((id) =>
+        run("xprop", ["-id", id, "WM_CLASS"], { timeout: 1500 })
+          .then((r) => [...r.stdout.matchAll(/"([^"]*)"/g)].map((x) => x[1])[0])
+          .catch(() => null)
+      )
+    );
+  } catch {
+    x11Classes = [];
+  }
+  const waylandClasses = await waylandRunningApps();
+  openApps = [...new Set([
+    ...x11Classes.filter(Boolean).map((c) => c.toLowerCase()),
+    ...waylandClasses,
+  ])].sort();
   openAt = Date.now();
 }
 

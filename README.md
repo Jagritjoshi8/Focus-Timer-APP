@@ -28,17 +28,17 @@ The app polls `http://127.0.0.1:4001/sample` once per second. If the tracker is 
 
 ### Activity tracker
 
-`tracker/tracker.mjs` is an optional local HTTP helper for Linux X11/GNOME sessions. It reports the active window's application and title, GNOME idle time, open applications, and tab data reported by the browser extension to the web app. Browser tab reports are also received locally.
+`tracker/tracker.mjs` is an optional local HTTP helper for Linux/GNOME sessions. It reports GNOME idle time and tab data reported by the browser extension to the web app. On X11 it can also use `xprop` to discover the active window and open windows. On Wayland, native GNOME windows are not exposed through the X11 `_NET_*` properties, so the tracker adds a best-effort process-name fallback for the open-app dropdown; accurate native-Wayland active-window tracking requires desktop/session support that is not available through the restricted GNOME D-Bus interface on all systems.
 
 The tracker does not send activity data to a remote service. It listens only on `127.0.0.1`.
 
-The tracker is designed for GNOME on X11 and requires:
+The tracker is designed primarily for GNOME on X11 and requires:
 
-- `xprop`
+- `xprop` for X11 window discovery
 - GNOME/Mutter idle monitoring through `gdbus`
-- An X11 session rather than a Wayland session
+- Wayland sessions receive GNOME idle data and a best-effort open-app process fallback
 
-It may not work or may provide limited results on other desktop environments, display servers, or operating systems.
+It may not work or may provide limited active-window results on other desktop environments, display systems, or operating systems.
 
 ### Browser extension
 
@@ -204,7 +204,7 @@ The app uses Web Audio as well as browser notifications. Audio may require a pri
 - Confirm `npm run tracker` is running.
 - Open <http://127.0.0.1:4001/sample> in the same machine.
 - Confirm `xprop` and `gdbus` are installed.
-- Confirm the desktop session is GNOME on X11.
+- Confirm the desktop session is GNOME. Native active-window tracking is most reliable on X11; Wayland support for open-app discovery is a process-name fallback.
 
 ### Browser extension is shown as offline
 
