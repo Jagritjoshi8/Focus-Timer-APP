@@ -4,6 +4,10 @@ Focus Timer is a local task and focus-tracking web app built with Next.js and Re
 
 The app is named "Focus Timer" in the interface and is packaged as `focus-timer` in `package.json`.
 
+<img width="1237" height="950" alt="image" src="https://github.com/user-attachments/assets/b5f6f982-7d1c-4577-bd73-c511ccae21a2" />
+<img width="1229" height="1048" alt="image" src="https://github.com/user-attachments/assets/fe78caa7-f081-4728-8004-7e30f4183d61" />
+<img width="1218" height="958" alt="image" src="https://github.com/user-attachments/assets/f4f87277-4963-4ccb-b6c8-a1ba8fac3d12" />
+
 ## Features
 
 - Add, edit, reorder, start, and remove upcoming tasks.
