@@ -44,6 +44,7 @@ const WAYLAND_PROCESS_APPS = {
   discord: "discord",
   obsidian: "obsidian",
   thunderbird: "thunderbird",
+  klavaro: "klavaro",
 };
 
 async function waylandRunningApps() {
